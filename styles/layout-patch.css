@@ -1,0 +1,24 @@
+/* Local layout patch -- not part of the original game.
+   Lets the left portrait panel be resized (cheat panel F8 -> "Portrait size").
+   runtime/layout-patch.js sets the two variables below; without it the original
+   layout applies (360px wide max, 720px tall game area, 656px portrait).
+   Width never exceeds the art's full-height width, so the head and bottom are never cropped.
+   Height grows the portrait (the art scales with it); the board keeps its size.
+   To undo, remove this file's <link> and layout-patch.js's <script> from index.html. */
+:root {
+  --portrait-panel-max: 360px;
+  --portrait-app-h: 720px;
+}
+body[data-layout-desktop="1"] .app {
+  grid-template-columns: minmax(300px, var(--portrait-panel-max)) max-content;
+  height: var(--portrait-app-h);
+}
+body[data-layout-desktop="1"] .hostess-stage,
+body[data-layout-desktop="1"][data-ending-scene="true"] .hostess-stage {
+  height: calc(var(--portrait-app-h) - 64px);
+}
+/* Keep the board panel at its original height when the game area is taller. */
+body[data-layout-desktop="1"] .board-panel {
+  height: calc(100% - (var(--portrait-app-h) - 720px));
+  align-self: center;
+}

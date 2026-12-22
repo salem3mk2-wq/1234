@@ -1,0 +1,11 @@
+/* Local performance patch -- not part of the original game. See runtime/perf-patches.js.
+   Applies only once the script has published the square size (data-cell-size);
+   otherwise the original container-based sizing stays in effect. */
+.board[data-cell-size] .cell {
+  container-type: normal;
+}
+.board[data-cell-size] .cell .piece {
+  /* Same as the original min(94cqw, 94cqh) / min(46cqw, 46cqh) of the square. */
+  --piece-size: min(calc(var(--cell-w) * .94), calc(var(--cell-h) * .94));
+  --piece-text-size: min(calc(var(--cell-w) * .46), calc(var(--cell-h) * .46));
+}

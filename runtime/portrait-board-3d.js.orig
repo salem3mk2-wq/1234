@@ -1,0 +1,495 @@
+(function attachPortraitBoard3D(root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.ChessPortraitBoard3D = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function createPortraitBoard3D() {
+  "use strict";
+  const BOARD_WIDTH = 9, BOARD_LENGTH = 10, BOARD_THICKNESS = .24;
+  const COUNTER_RADIUS = .48, COUNTER_HEIGHT = .32, SEGMENTS = 32;
+  const ASSETS = Object.freeze({ wood:"content-assets/physical-chess-v1/walnut.webp", counter:"content-assets/physical-chess-v1/counter-ebony.webp" });
+  const STOCKINGS_FRAMES = 8, STOCKINGS_CYCLE_STEPS = (STOCKINGS_FRAMES - 1) * 2;
+  const STOCKINGS_INK = [
+    [0, "#211824"], [.25, "#302431"], [.40, "#79536c"], [.47, "#bb859f"], [.50, "#e7bbd0"],
+    [.54, "#a06e8c"], [.63, "#503949"], [.76, "#251c29"], [1, "#201722"]
+  ];
+
+  // Calibrate a physical perspective camera against the authored tabletop.
+  // x,z are table coordinates; y is real height above the board's top face.
+  function createCamera(corners) {
+    if (!Array.isArray(corners) || corners.length !== 4 || !corners.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))) throw new TypeError("Four finite tabletop corners required");
+    const [tl,tr,br,bl] = corners, farWidth=tr[0]-tl[0], nearWidth=br[0]-bl[0];
+    if (farWidth<=0 || nearWidth<=farWidth || Math.abs(tl[1]-tr[1])>.01 || Math.abs(bl[1]-br[1])>.01 || Math.abs((tl[0]+tr[0])-(bl[0]+br[0]))>.01) throw new RangeError("Camera requires a centered receding rectangle");
+    const a=(nearWidth-farWidth)/(5*(nearWidth+farWidth));
+    const scale=farWidth*(1+5*a)/BOARD_WIDTH;
+    const sine=(br[1]-tr[1])*(1-25*a*a)/(BOARD_LENGTH*scale);
+    if (!(sine>0 && sine<1)) throw new RangeError("Invalid camera pitch");
+    const cosine=Math.sqrt(1-sine*sine), b=a*sine/cosine;
+    return Object.freeze({cx:(tl[0]+tr[0])/2,cy:tl[1]+5*scale*sine/(1+5*a),scale,sine,cosine,a,b});
+  }
+  function project3D(camera, point) {
+    const [x,y,z]=point, w=1-camera.a*z-camera.b*y;
+    if (!Number.isFinite(w) || w<=0) throw new RangeError("Vertex is behind camera");
+    return [(camera.cx*w+camera.scale*x)/w,(camera.cy*w+camera.scale*(camera.sine*z-camera.cosine*y))/w,w];
+  }
+  function meshBuilder() {
+    const data=[];
+    function triangle(a,b,c,normal,uvs) {
+      const ab=b.map((n,i)=>n-a[i]),ac=c.map((n,i)=>n-a[i]);
+      const face=normal||[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+      const perVertex=Array.isArray(face[0]);
+      [a,b,c].forEach((p,i)=>{const n=perVertex?face[i]:face,length=Math.hypot(...n);data.push(...p,...n.map(v=>v/length),...(uvs?.[i]||[0,0]));});
+    }
+    function quad(a,b,c,d,normal,uvs) {
+      const smooth=normal&&Array.isArray(normal[0]);
+      triangle(a,b,c,smooth?[normal[0],normal[1],normal[2]]:normal,uvs&&[uvs[0],uvs[1],uvs[2]]);
+      triangle(a,c,d,smooth?[normal[0],normal[2],normal[3]]:normal,uvs&&[uvs[0],uvs[2],uvs[3]]);
+    }
+    return {triangle,quad,result:()=>new Float32Array(data)};
+  }
+  function createBoardGeometry() {
+    const top=meshBuilder(),edge=meshBuilder(),base=meshBuilder();
+    // A shallow bevel, solid edge and closed underside, all in model units.
+    const rings=[{x:4.45,z:4.95,y:-BOARD_THICKNESS},{x:4.5,z:5,y:-.20},{x:4.5,z:5,y:-.055},{x:4.44,z:4.94,y:0}];
+    const points=r=>[[-r.x,r.y,-r.z],[r.x,r.y,-r.z],[r.x,r.y,r.z],[-r.x,r.y,r.z]];
+    rings.slice(1).forEach((ring,i)=>{const lower=points(rings[i]),upper=points(ring);for(let j=0;j<4;j++){const direction=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]][j],slope=i===0?-1.25:i===2?1.09:0;edge.quad(lower[j],upper[j],upper[(j+1)%4],lower[(j+1)%4],[direction[0],slope,direction[2]]);}});
+    // Tessellation also gives the software backend accurate perspective UVs.
+    for(let z=0;z<10;z++)for(let x=0;x<9;x++){
+      const x0=-4.44+x*8.88/9,x1=-4.44+(x+1)*8.88/9,z0=-4.94+z*9.88/10,z1=-4.94+(z+1)*9.88/10;
+      top.quad([x0,0,z0],[x0,0,z1],[x1,0,z1],[x1,0,z0],[0,1,0],[[(x0+4.5)/9,(z0+5)/10],[(x0+4.5)/9,(z1+5)/10],[(x1+4.5)/9,(z1+5)/10],[(x1+4.5)/9,(z0+5)/10]]);
+    }
+    base.quad(...points(rings[0]),[0,-1,0]);
+    return Object.freeze({top:top.result(),edge:edge.result(),base:base.result(),thickness:BOARD_THICKNESS});
+  }
+  function createCounterGeometry() {
+    const top=meshBuilder(),edge=meshBuilder(),base=meshBuilder();
+    const faceRadius=.43,heightScale=COUNTER_HEIGHT/.16;
+    const rings=[{r:.43,y:0,nr:.76,ny:-.65},{r:COUNTER_RADIUS,y:.028,nr:.99,ny:-.15},{r:COUNTER_RADIUS,y:.105,nr:.995,ny:.1},{r:.467,y:.137,nr:.76,ny:.65},{r:faceRadius,y:.16,nr:0,ny:1}];
+    const point=(r,i)=>[Math.cos(i/SEGMENTS*Math.PI*2)*r.r,r.y*heightScale,Math.sin(i/SEGMENTS*Math.PI*2)*r.r];
+    const normal=(r,i)=>[Math.cos(i/SEGMENTS*Math.PI*2)*r.nr,r.ny/heightScale,Math.sin(i/SEGMENTS*Math.PI*2)*r.nr];
+    rings.slice(1).forEach((ring,j)=>{for(let i=0;i<SEGMENTS;i++)edge.quad(point(rings[j],i),point(ring,i),point(ring,i+1),point(rings[j],i+1),[normal(rings[j],i),normal(ring,i),normal(ring,i+1),normal(rings[j],i+1)]);});
+    for(let i=0;i<SEGMENTS;i++){
+      const p=point(rings.at(-1),i),q=point(rings.at(-1),i+1);
+      top.triangle([0,COUNTER_HEIGHT,0],q,p,[0,1,0],[[.5,.5],[q[0]/(faceRadius*2)+.5,q[2]/(faceRadius*2)+.5],[p[0]/(faceRadius*2)+.5,p[2]/(faceRadius*2)+.5]]);
+      base.triangle([0,0,0],point(rings[0],i),point(rings[0],i+1),[0,-1,0]);
+    }
+    return Object.freeze({top:top.result(),edge:edge.result(),base:base.result(),height:COUNTER_HEIGHT,radius:COUNTER_RADIUS,segments:SEGMENTS});
+  }
+  function plane(width,length,y) {
+    const b=meshBuilder(); b.quad([-width/2,y,-length/2],[-width/2,y,length/2],[width/2,y,length/2],[width/2,y,-length/2],[0,1,0],[[0,0],[0,1],[1,1],[1,0]]);return b.result();
+  }
+  function canvas(doc,width,height) { const c=doc.createElement("canvas");c.width=width;c.height=height;return c; }
+  function boardTexture(doc,theme,wood) {
+    const c=canvas(doc,900,1000),ctx=c.getContext("2d");
+    ctx.fillStyle="#261826";ctx.fillRect(0,0,900,1000);if(wood)ctx.drawImage(wood,0,0,900,1000);
+    const tint=ctx.createLinearGradient(0,0,900,1000);
+    const colors=theme.skin==="classic"?["#dfb579aa","#8b593bcd"]:theme.skin==="judgment"?["#702b3bc9","#301421ec"]:["#332329d9","#251b20e0","#422b28d9"];
+    colors.forEach((color,i)=>tint.addColorStop(i/(colors.length-1),color));ctx.fillStyle=tint;ctx.fillRect(0,0,900,1000);
+    if(theme.skin==="queen"){
+      const pink=ctx.createRadialGradient(0,120,0,0,120,670);pink.addColorStop(0,"#edb18512");pink.addColorStop(1,"#ed42a800");ctx.fillStyle=pink;ctx.fillRect(0,0,900,1000);
+      const violet=ctx.createRadialGradient(900,900,0,900,900,640);violet.addColorStop(0,"#9a727e0c");violet.addColorStop(1,"#8a57f500");ctx.fillStyle=violet;ctx.fillRect(0,0,900,1000);
+    }
+    ctx.strokeStyle=theme.skin==="queen"?"#d6b17ec9":theme.line;ctx.lineWidth=2.6;ctx.lineCap="butt";
+    function line(x0,y0,x1,y1){ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();}
+    for(let y=0;y<10;y++)line(50,50+y*100,850,50+y*100);
+    for(let x=0;x<9;x++){if(x===0||x===8)line(50+x*100,50,50+x*100,950);else{line(50+x*100,50,50+x*100,450);line(50+x*100,550,50+x*100,950);}}
+    for(const y of [50,750]){line(350,y,550,y+200);line(550,y,350,y+200);}
+    for(const [x,y] of [[1,2],[7,2],[1,7],[7,7],...[0,2,4,6,8].flatMap(x=>[[x,3],[x,6]])])for(const direction of [-1,1]){
+      if(x===0&&direction===-1||x===8&&direction===1)continue;
+      for(const vertical of [-1,1]){const a=50+x*100+direction*12,b=50+y*100+vertical*12;line(a+direction*12,b,a,b);line(a,b,a,b+vertical*12);}
+    }
+    ctx.strokeStyle=theme.skin==="queen"?"#c29a66":theme.border;ctx.lineWidth=6;ctx.strokeRect(15,15,870,970);ctx.strokeStyle="#bf8d6955";ctx.lineWidth=2;ctx.strokeRect(23,23,854,954);
+    ctx.fillStyle=theme.river;ctx.font='38px "DFKai-SB", "KaiTi", serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("楚 河",225,500);ctx.fillText("漢 界",675,500);
+    return c;
+  }
+  function stockingsWeaveTexture(doc) {
+    const tile = canvas(doc, 8, 8);
+    const context = tile.getContext("2d");
+    context.strokeStyle = "#100b168c";
+    context.lineWidth = 1.7;
+    context.beginPath();
+    context.moveTo(-1, -1);
+    context.lineTo(9, 9);
+    context.stroke();
+    context.strokeStyle = "#ffc8e435";
+    context.lineWidth = 1.3;
+    context.beginPath();
+    context.moveTo(-1, 9);
+    context.lineTo(9, -1);
+    context.stroke();
+    return tile;
+  }
+
+  function faceTexture(doc,piece,counter,weave) {
+    const c=canvas(doc,128,128),ctx=c.getContext("2d");ctx.fillStyle="#301c2b";ctx.fillRect(0,0,128,128);
+    if(counter)ctx.drawImage(counter,64,64,384,384,0,0,128,128);
+    else{ctx.strokeStyle="#b98b57";ctx.lineWidth=2;ctx.beginPath();ctx.arc(64,64,60,0,Math.PI*2);ctx.stroke();}
+    const faceFont=/[\u3400-\u9fff]/.test(piece.label)?'"DFKai-SB", "KaiTi", "Noto Serif TC", serif':piece.font;
+    ctx.font=`500 ${piece.label.length>2?38:piece.label.length>1?56:94}px ${faceFont}`;ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.translate(64,64);ctx.rotate(piece.rotation||0);
+    if(piece.stockings){
+      const phase = piece.stockingsPhase / (STOCKINGS_FRAMES - 1);
+      const start = -112 + phase * 140;
+      const ink = ctx.createLinearGradient(start, -40, start + 114, 40);
+      for (const [stop, color] of STOCKINGS_INK) ink.addColorStop(stop, color);
+      ctx.fillStyle=ink;ctx.strokeStyle="#c99db586";ctx.lineWidth=1.2;ctx.shadowColor="#08070a";ctx.shadowBlur=1.2;ctx.shadowOffsetY=-1;
+      ctx.strokeText(piece.label,0,-3,112);
+    }else{ctx.fillStyle=piece.ink||piece.color;ctx.shadowColor="#110811";ctx.shadowBlur=1.4;ctx.shadowOffsetY=-1;}
+    ctx.fillText(piece.label,0,-3,112);
+    if (piece.stockings && weave) {
+      const pattern = ctx.createPattern(weave, "repeat");
+      if (pattern) {
+        ctx.shadowColor = "transparent";
+        ctx.fillStyle = pattern;
+        ctx.fillText(piece.label, 0, -3, 112);
+      }
+    }
+    return c;
+  }
+  function counterAppearance(piece,theme={}) {
+    const label=piece.normalGlyph||piece.label;
+    const ink=theme.colorblind||piece.corrupted?piece.color:piece.side==="red"?"#b1312c":"#dfc797";
+    return {label,ink,stockings:Boolean(theme.stockings),base:[.10,.055,.08,1],edge:[.28,.17,.135,1],top:[1.12,1.04,.91,1]};
+  }
+  function shadowTexture(doc,kind) {
+    const c=canvas(doc,128,128),ctx=c.getContext("2d");
+    if(kind==="board"){ctx.shadowColor="#20140e88";ctx.shadowBlur=7;ctx.fillStyle="#21140f77";ctx.fillRect(10,9,108,110);}
+    else{const g=ctx.createRadialGradient(64,64,0,64,64,64);
+      if(kind==="contact"){g.addColorStop(0,"#120a07c9");g.addColorStop(.65,"#120a07b8");g.addColorStop(.82,"#120a0773");g.addColorStop(1,"#120a0700");}
+      else{g.addColorStop(0,"#20130da3");g.addColorStop(.68,"#20130d6e");g.addColorStop(1,"#20130d00");}
+      ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+    }return c;
+  }
+  // Warm broad key light, soft fill, low wood gloss, and base occlusion.
+  // Material IDs: 0=shadow, 1=board, 2=counter. The CPU path shares these terms.
+  const LIGHT=Object.freeze({direction:Object.freeze([-.6,1,-.7]),ambient:Object.freeze([.44,.40,.37]),key:Object.freeze([.80,.752,.68]),specular:Object.freeze([1,.89,.73]),strength:.27,exponent:28});
+  function shadeSurface(normal,local,world,camera,material){
+    const norm=v=>{const length=Math.hypot(...v)||1;return v.map(n=>n/length);},dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0),N=norm(normal),L=norm(LIGHT.direction);
+    const distance=camera.cosine/camera.a,V=norm([-world[0],distance*camera.sine-world[1],distance*camera.cosine-world[2]]),H=norm(L.map((n,i)=>n+V[i]));
+    const diffuse=Math.max(0,dot(N,L)),t=Math.max(0,Math.min(1,(local[1]-.008)/.08)),occlusion=material===2?.60+.40*t*t*(3-2*t):1;
+    const specular=Math.pow(Math.max(0,dot(N,H)),LIGHT.exponent)*(material===2?LIGHT.strength:.07)*occlusion;
+    return{diffuse:LIGHT.ambient.map((n,i)=>(n+LIGHT.key[i]*diffuse)*occlusion),specular:LIGHT.specular.map(n=>n*specular),occlusion};
+  }
+  const VERTEX=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;
+uniform vec3 uOffset;uniform vec4 uView;uniform vec3 uPitch;
+varying vec3 vNormal;varying vec2 vUV;varying vec3 vWorld;varying vec3 vLocal;
+void main(){vec3 p=aPosition+uOffset;float w=1.0-uPitch.y*p.z-uPitch.z*p.y;
+float sx=uView.x*w+uView.z*p.x;float sy=uView.y*w+uView.z*(uView.w*p.z-uPitch.x*p.y);
+gl_Position=vec4(sx/500.0-w,w-sy/416.0,(w-1.0)*2.0,w);vNormal=aNormal;vUV=aUV;vWorld=p;vLocal=aPosition;}`;
+  const FRAGMENT=`precision mediump float;varying vec3 vNormal;varying vec2 vUV;varying vec3 vWorld;varying vec3 vLocal;
+uniform sampler2D uTexture;uniform float uTextured;uniform vec4 uColor;uniform float uUnlit;uniform float uMaterial;uniform vec3 uEye;
+void main(){vec4 color=uColor;if(uTextured>0.5)color*=texture2D(uTexture,vUV);if(color.a<0.004)discard;
+if(uUnlit>0.5){gl_FragColor=color;return;}
+vec3 N=normalize(vNormal),L=normalize(vec3(-0.6,1.0,-0.7)),V=normalize(uEye-vWorld),H=normalize(L+V);
+float diffuse=max(dot(N,L),0.0);float ao=uMaterial>1.5?mix(0.60,1.0,smoothstep(0.008,0.088,vLocal.y)):1.0;
+vec3 illumination=(vec3(0.44,0.40,0.37)+vec3(0.80,0.752,0.68)*diffuse)*ao;
+float specular=pow(max(dot(N,H),0.0),28.0)*(uMaterial>1.5?0.27:0.07)*ao;
+float grain=uMaterial>1.5&&N.y<0.9?0.985+0.015*sin(vLocal.y*240.0+sin(vLocal.x*33.0+vLocal.z*21.0)*1.8):1.0;
+gl_FragColor=vec4(color.rgb*illumination*grain+vec3(1.0,0.89,0.73)*specular,color.a);}`;
+
+  function webglBackend(doc) {
+    const target=canvas(doc,1000,832),gl=target.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:"low-power"});
+    if(!gl)return null;
+    function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error("Portrait 3D shader could not compile");return s;}
+    const vertex=shader(gl.VERTEX_SHADER,VERTEX),fragment=shader(gl.FRAGMENT_SHADER,FRAGMENT),program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error("Portrait 3D shader could not link");
+    gl.useProgram(program);const uniforms={},attributes={};for(const n of ["uOffset","uView","uPitch","uTexture","uTextured","uColor","uUnlit","uMaterial","uEye"])uniforms[n]=gl.getUniformLocation(program,n);for(const n of ["aPosition","aNormal","aUV"])attributes[n]=gl.getAttribLocation(program,n);
+    const meshes=new Map(),textures=new Map(),anisotropy=gl.getExtension("EXT_texture_filter_anisotropic");let lost=false;
+    target.addEventListener("webglcontextlost",event=>{event.preventDefault();lost=true;});
+    function texture(image){if(textures.has(image))return textures.get(image);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);}catch(error){gl.deleteTexture(tex);throw error;}if((image.width&(image.width-1))===0&&(image.height&(image.height-1))===0){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);textures.set(image,tex);return tex;}
+    function render(camera,objects,destination) {
+      if(lost||gl.isContextLost())return false;
+      gl.viewport(0,0,1000,832);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform4f(uniforms.uView,camera.cx,camera.cy,camera.scale,camera.sine);gl.uniform3f(uniforms.uPitch,camera.cosine,camera.a,camera.b);gl.uniform1i(uniforms.uTexture,0);gl.uniform3f(uniforms.uEye,0,camera.cosine/camera.a*camera.sine,camera.cosine/camera.a*camera.cosine);
+      for(const object of objects){
+        if(object.color[3]<=.005)continue;
+        let buffer=meshes.get(object.mesh);if(!buffer){buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,object.mesh,gl.STATIC_DRAW);meshes.set(object.mesh,buffer);}else gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        for(const [name,size,offset] of [["aPosition",3,0],["aNormal",3,12],["aUV",2,24]]){gl.enableVertexAttribArray(attributes[name]);gl.vertexAttribPointer(attributes[name],size,gl.FLOAT,false,32,offset);}
+        gl.uniform3fv(uniforms.uOffset,object.offset);gl.uniform4fv(uniforms.uColor,object.color);gl.uniform1f(uniforms.uTextured,object.texture?1:0);gl.uniform1f(uniforms.uUnlit,object.unlit?1:0);gl.uniform1f(uniforms.uMaterial,object.layer===3?2:object.layer===1?1:0);gl.depthMask(!object.shadow);
+        if(object.texture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture(object.texture));}
+        gl.drawArrays(gl.TRIANGLES,0,object.mesh.length/8);
+      }
+      const ctx=destination.getContext("2d");ctx.clearRect(0,0,1000,832);ctx.drawImage(target,0,0);return true;
+    }
+    function prune(activeTextures){for(const [image,tex] of textures)if(!activeTextures.has(image)){gl.deleteTexture(tex);textures.delete(image);}}
+    function destroy(){for(const b of meshes.values())gl.deleteBuffer(b);for(const tex of textures.values())gl.deleteTexture(tex);gl.deleteProgram(program);meshes.clear();textures.clear();target.width=target.height=1;}
+    return {type:"webgl",render,prune,destroy};
+  }
+
+  // A CPU path uses the same solid geometry when WebGL is unavailable or lost.
+  function traceSoftwareTriangle(ctx,points,shadow) {
+    ctx.beginPath();
+    const center=points.reduce((sum,p)=>[sum[0]+p[0]/3,sum[1]+p[1]/3],[0,0]);
+    const normal=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy);return[-dy/length,dx/length];};
+    points.forEach((point,index)=>{
+      if(shadow){
+        const length=Math.hypot(point[0]-center[0],point[1]-center[1])||1;
+        const x=point[0]+(point[0]-center[0])/length*.22,y=point[1]+(point[1]-center[1])/length*.22;
+        if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }else{
+        // Canvas clips antialias each triangle independently. Cover shared edges
+        // by a constant screen-space distance, so the tabletop cannot leak through.
+        // Rounded joins bound the expansion even at very thin counter-edge triangles.
+        const before=normal(points[(index+2)%3],point),after=normal(point,points[(index+1)%3]),padding=.65;
+        const x=point[0]+before[0]*padding,y=point[1]+before[1]*padding;
+        if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        ctx.arc(point[0],point[1],padding,Math.atan2(before[1],before[0]),Math.atan2(after[1],after[0]),true);
+      }
+    });
+    ctx.closePath();
+  }
+  function softwareBackend() {
+    const litCache=new WeakMap(),unreadableTextures=new WeakSet();
+    function litTexture(doc,object,camera){
+      if(object.unlit||unreadableTextures.has(object.texture))return object.texture;
+      const local=[0,object.layer===3?COUNTER_HEIGHT:0,0],world=local.map((v,i)=>v+object.offset[i]),lighting=shadeSurface([0,1,0],local,world,camera,object.layer===3?2:1);
+      const key=JSON.stringify([object.color,...lighting.diffuse.map(n=>Math.round(n*100)),...lighting.specular.map(n=>Math.round(n*100))]);
+      let entries=litCache.get(object.texture);if(!entries){entries=new Map();litCache.set(object.texture,entries);}if(entries.has(key))return entries.get(key);
+      const image=canvas(doc,object.texture.width,object.texture.height),context=image.getContext("2d");context.drawImage(object.texture,0,0);let pixels;
+      try{pixels=context.getImageData(0,0,image.width,image.height);}catch(error){if(error.name!=="SecurityError")throw error;unreadableTextures.add(object.texture);return object.texture;}
+      for(let i=0;i<pixels.data.length;i+=4)for(let c=0;c<3;c++)pixels.data[i+c]=Math.max(0,Math.min(255,pixels.data[i+c]*object.color[c]*lighting.diffuse[c]+255*lighting.specular[c]));
+      context.putImageData(pixels,0,0);if(entries.size>=12)entries.delete(entries.keys().next().value);entries.set(key,image);return image;
+    }
+    function render(camera,objects,destination){
+      const ctx=destination.getContext("2d");ctx.clearRect(0,0,1000,832);const triangles=[],textures=new Map();
+      for(const object of objects)if(object.texture)textures.set(object,litTexture(destination.ownerDocument,object,camera));
+      for(const object of objects)if(object.color[3]>.005)for(let i=0;i<object.mesh.length;i+=24){
+        const vertices=[];for(let j=0;j<3;j++){const at=i+j*8;const world=[0,1,2].map(k=>object.mesh[at+k]+object.offset[k]);vertices.push({screen:project3D(camera,world),uv:[object.mesh[at+6],object.mesh[at+7]]});}
+        const [a,b,c]=vertices.map(v=>v.screen);const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+        // Outward winding rejects hidden undersides before painter sorting.
+        if(area>=-.005)continue;
+        const n=[0,1,2].map(k=>(object.mesh[i+3+k]+object.mesh[i+11+k]+object.mesh[i+19+k])/3),local=[0,1,2].map(k=>(object.mesh[i+k]+object.mesh[i+8+k]+object.mesh[i+16+k])/3),world=local.map((n,k)=>n+object.offset[k]);
+        const lighting=object.unlit?{diffuse:[1,1,1],specular:[0,0,0]}:shadeSurface(n,local,world,camera,object.layer===3?2:1);
+        triangles.push({object,vertices,depth:(a[2]+b[2]+c[2])/3,lighting});
+      }
+      triangles.sort((a,b)=>a.object.layer-b.object.layer||b.depth-a.depth);
+      for(const {object,vertices,lighting} of triangles){const [a,b,c]=vertices.map(v=>v.screen);ctx.save();traceSoftwareTriangle(ctx,[a,b,c],object.shadow);
+        if(!object.texture){ctx.fillStyle=`rgba(${object.color.slice(0,3).map((v,i)=>Math.min(255,Math.round((v*lighting.diffuse[i]+lighting.specular[i])*255))).join(",")},${object.color[3]})`;ctx.fill();}
+        else{ctx.clip();ctx.globalAlpha=object.color[3];const texture=textures.get(object);const [u,v,w]=vertices.map(p=>[p.uv[0]*texture.width,p.uv[1]*texture.height]);const determinant=u[0]*(v[1]-w[1])+v[0]*(w[1]-u[1])+w[0]*(u[1]-v[1]);if(Math.abs(determinant)>.0001){
+          const transform=axis=>[(a[axis]*(v[1]-w[1])+b[axis]*(w[1]-u[1])+c[axis]*(u[1]-v[1]))/determinant,(a[axis]*(w[0]-v[0])+b[axis]*(u[0]-w[0])+c[axis]*(v[0]-u[0]))/determinant,(a[axis]*(v[0]*w[1]-w[0]*v[1])+b[axis]*(w[0]*u[1]-u[0]*w[1])+c[axis]*(u[0]*v[1]-v[0]*u[1]))/determinant];const x=transform(0),y=transform(1);ctx.transform(x[0],y[0],x[1],y[1],x[2],y[2]);ctx.drawImage(texture,0,0);
+        }}ctx.restore();
+      }return true;
+    }
+    return {type:"software",render,prune(){},destroy(){}};
+  }
+  function drawClockDisplay(doc,snapshot) {
+    const c=canvas(doc,512,128),ctx=c.getContext("2d"),segments={0:'abcfed',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgecd',7:'abc',8:'abcdefg',9:'abfgcd'};
+    ctx.fillStyle='#06110e';ctx.fillRect(0,0,512,128);
+    const positions={a:[9,0,32,5],b:[42,8,5,36],c:[42,52,5,36],d:[9,91,32,5],e:[1,52,5,36],f:[1,8,5,36],g:[9,46,32,5]};
+    for(const [index,text,side] of [[0,snapshot.redText||'0:00','red'],[1,snapshot.blackText||'0:00','black']]){
+      const active=snapshot.enabled&&!snapshot.pausedReason&&snapshot.activeSide===side,base=index*256;
+      ctx.fillStyle=active?'#0b2116':'#091710';ctx.fillRect(base+4,4,248,120);ctx.strokeStyle='#43615466';ctx.lineWidth=3;ctx.strokeRect(base+4,4,248,120);
+      const scale=Math.min(1,224/(String(text).length*50)),start=base+(256-String(text).length*50*scale)/2;ctx.save();ctx.translate(start,16);ctx.scale(scale,1);
+      [...String(text)].forEach((character,i)=>{ctx.save();ctx.translate(i*50,0);ctx.shadowBlur=0;for(const [name,rect] of Object.entries(positions)){ctx.fillStyle='#153020';ctx.fillRect(...rect);}ctx.fillStyle=active?'#7bff9a':'#5ddd7e';ctx.shadowColor='#5cfa99';ctx.shadowBlur=active?4:2;
+        if(character===':'){ctx.clearRect(0,0,48,96);ctx.fillStyle='#06110e';ctx.fillRect(0,0,48,96);const ms=side==='red'?snapshot.redMs:snapshot.blackMs;const on=!active||snapshot.reducedMotion||Math.floor(Math.max(0,ms||0)/1000)%2===0;if(on){ctx.fillStyle=active?'#7bff9a':'#5ddd7e';ctx.fillRect(20,27,7,7);ctx.fillRect(20,65,7,7);}}
+        else for(const name of segments[character]||'')ctx.fillRect(...positions[name]);ctx.restore();});ctx.restore();
+    }return c;
+  }
+  // The user's 1161x1323 timer is placed by uniform scaling and translation only.
+  // These source-image landmarks also register the live LCD and press contact.
+  const CLOCK_ART_HOMOGRAPHY=Object.freeze([0.26666666666666666,0,907.8666666666667,0,0.26666666666666666,635.1999999999999,0,0,1]);
+  function projectClockArt([x,y]){const h=CLOCK_ART_HOMOGRAPHY,w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
+  const CLOCK_SCREEN_CORNERS=Object.freeze([[250,482],[615,1200],[568,1501],[174,783]].map(p=>Object.freeze(projectClockArt(p))));
+  const CLOCK_KEY_CORNERS=Object.freeze([[300,244],[449,240],[648,563],[497,571]].map(p=>Object.freeze(projectClockArt(p))));
+  // PSD fingertip (807,759) registers at source-art (443,373) with the fixed
+  // table placement. This landmark does not translate or resize the clock.
+  function createClockRenderer(options) {
+    const doc=options.document,projection=doc.defaultView.ChessPortraitBoard;
+    const h=projection.homography([[0,0],[512,0],[512,128],[0,128]],CLOCK_SCREEN_CORNERS);
+    let current={},display=null,disposed=false;
+    function update(snapshot){if(!disposed){current={...snapshot};display=drawClockDisplay(doc,snapshot);}}
+    function render(_corners,destination){if(disposed||!display)return null;const ctx=destination.getContext('2d'),originX=Number(_corners?.originX)||0;ctx.clearRect(0,0,destination.width,destination.height);
+      const placement=current.placement||{x:0,y:0},size=Number.isFinite(placement.scale)&&placement.scale>0?placement.scale:1;
+      // Scale about the source's lower-left table anchor. The authored bottom
+      // crop remains at y=832, while the housing, LCD and keys shrink together.
+      const point=p=>[placement.x+938+(p[0]-938)*size,placement.y+832+(p[1]-832)*size];
+      ctx.save();ctx.translate(placement.x-originX+938*(1-size),placement.y+832*(1-size));ctx.scale(size,size);
+      if(placement.onWager){ctx.save();ctx.fillStyle='#21150e';ctx.globalAlpha=.24;ctx.filter='blur(3px)';ctx.beginPath();ctx.ellipse(1045,831,95,7,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+      const artHeight=options.artwork?.naturalHeight||832;ctx.beginPath();ctx.rect(-364,0,1728,artHeight);ctx.clip();if(options.artwork?.naturalWidth>0)ctx.drawImage(options.artwork,-364,0,1728,artHeight);ctx.beginPath();CLOCK_SCREEN_CORNERS.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.clip();ctx.fillStyle='#06110e';ctx.fill();
+      function triangle(uv){const points=uv.map(p=>projection.projectPoint(h,p)),[u,v,w]=uv,[a,b,c]=points,det=u[0]*(v[1]-w[1])+v[0]*(w[1]-u[1])+w[0]*(u[1]-v[1]);
+        const axis=k=>[(a[k]*(v[1]-w[1])+b[k]*(w[1]-u[1])+c[k]*(u[1]-v[1]))/det,(a[k]*(w[0]-v[0])+b[k]*(u[0]-w[0])+c[k]*(v[0]-u[0]))/det,(a[k]*(v[0]*w[1]-w[0]*v[1])+b[k]*(w[0]*u[1]-u[0]*w[1])+c[k]*(u[0]*v[1]-v[0]*u[1]))/det],x=axis(0),y=axis(1);
+        ctx.save();ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.clip();ctx.transform(x[0],y[0],x[1],y[1],x[2],y[2]);ctx.drawImage(display,0,0);ctx.restore();
+      }
+      for(let y=0;y<128;y+=16)for(let x=0;x<512;x+=32){triangle([[x,y],[x+32,y],[x+32,y+16]]);triangle([[x,y],[x+32,y+16],[x,y+16]]);}ctx.restore();
+      return{renderer:'authored-art',artwork:'content-assets/portrait-timer-v6/timer-user.webp',placement:{...placement},screenCorners:CLOCK_SCREEN_CORNERS.map(point),keyCorners:CLOCK_KEY_CORNERS.map(point),fingertip:point(projectClockArt([443,373])),redText:current.redText,blackText:current.blackText,activeSide:current.activeSide,pausedReason:current.pausedReason,enabled:current.enabled};
+    }
+    function destroy(){disposed=true;display=null;}
+    return Object.freeze({update,render,destroy});
+  }
+  const SLIP_APPROACH_END = .48;
+  const SLIP_HOLD_END = .60;
+  const SLIP_LANDING = .90;
+
+  function createMotionPlan(previous,next,signals={},now=Date.now()) {
+    const old=new Map(previous.map(p=>[p.id,p])),alive=new Map(next.map(p=>[p.id,p])),tracks=[],ghosts=[];
+    const track=(id,from,to,kind,animation,extra={})=>{if(!id||!from||!to)return;tracks.push({id,from:{x:from.x,y:from.y},to:{x:to.x,y:to.y},kind,startedAt:Number(animation.startedAt)||now,duration:Math.max(1,Number(animation.durationMs)||460),...extra});};
+    const move = signals.move;
+    if (move && alive.has(move.pieceId)) {
+      const intended = move.moveShift?.intended;
+      const shifted = intended && (intended.x !== move.to.x || intended.y !== move.to.y);
+      track(move.pieceId, move.from, move.to, 'move', move, shifted ? { lift: .37, intended: { ...intended } } : { lift: .12 });
+      const captured = move.captured && old.get(move.captured.pieceId);
+      if (captured) {
+        ghosts.push(captured);
+        const captureMotion = shifted ? {
+          startedAt: (Number(move.startedAt) || now) + move.durationMs * SLIP_LANDING,
+          durationMs: move.impact?.exitDurationMs || move.captureDurationMs || move.durationMs
+        } : move;
+        track(captured.id, captured, captured, 'capture', captureMotion, shifted ? { afterSlip: true } : {});
+      }
+    }
+    const swap=signals.switch;if(swap){track(swap.blackPieceId,swap.from,swap.to,'swap',swap,{lift:.32});track(swap.redPieceId,swap.to,swap.from,'swap',swap,{lift:.14});}
+    const revive=signals.revive;if(revive&&alive.has(revive.pieceId))track(revive.pieceId,{x:10,y:revive.target.y-.5},revive.target,'revive',revive,{lift:.45});
+    const reversal=signals.reversal;if(reversal){for(const victim of reversal.victims||[]){const piece=old.get(victim.pieceId);if(piece){ghosts.push(piece);track(piece.id,piece,piece,'capture',reversal);}}for(const entry of reversal.revivals||[])track(entry.pieceId,entry.target,entry.target,'revive',reversal,{lift:.4});}
+    return{tracks,ghosts};
+  }
+  function sampleMotion(track,now) {
+    const progress=Math.max(0,Math.min(1,(now-track.startedAt)/track.duration)),ease=progress**3*(progress*(progress*6-15)+10);
+    if (track.intended) {
+      const approach = Math.min(1, progress / SLIP_APPROACH_END);
+      const slip = Math.max(0, Math.min(1, (progress - SLIP_HOLD_END) / (SLIP_LANDING - SLIP_HOLD_END)));
+      const advance = 1 - (1 - approach) ** 2.2;
+      const drift = slip * slip * (3 - 2 * slip);
+      return {
+        x: track.from.x + (track.intended.x - track.from.x) * advance + (track.to.x - track.intended.x) * drift,
+        y: track.from.y + (track.intended.y - track.from.y) * advance + (track.to.y - track.intended.y) * drift,
+        lift: track.lift * (1 - drift) * Math.sin(approach * Math.PI * .5),
+        opacity: 1,
+        progress,
+        kind: track.kind
+      };
+    }
+    return{x:track.from.x+(track.to.x-track.from.x)*ease,y:track.from.y+(track.to.y-track.from.y)*ease,lift:track.kind==='capture'?-.05*ease:(track.lift||0)*Math.sin(Math.PI*progress),opacity:track.kind==='capture'?Math.max(0,1-progress*1.8):track.kind==='revive'?Math.min(1,progress*4):1,progress,kind:track.kind};
+  }
+
+  function drawMoveSlipCue(destination, camera, track, now, reduced) {
+    const progress = (now - track.startedAt) / track.duration;
+    if (progress < 0 || progress > 1.12) return;
+    const ctx = destination.getContext("2d");
+    const project = (point, dx = 0, dz = 0) => project3D(camera, [point.x - 4 + dx, COUNTER_HEIGHT + .02, point.y - 4.5 + dz]);
+    function ring(point, radius, color, dashed, alpha) {
+      if (alpha <= 0) return;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(dashed ? [3, 3] : []);
+      ctx.beginPath();
+      for (let i = 0; i < 24; i += 1) {
+        const angle = i / 24 * Math.PI * 2;
+        const [x, y] = project(point, Math.cos(angle) * radius, Math.sin(angle) * radius);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "#1f1238";
+    ctx.shadowBlur = 2;
+    const intendedAlpha = reduced ? .92 : Math.min(1, (progress - .44) / .06, (1 - progress) / .25);
+    ring(track.intended, .59, "#dec9fa", true, intendedAlpha);
+    if (!reduced && progress > SLIP_HOLD_END && progress < 1) {
+      ctx.globalAlpha = Math.min(.85, (progress - SLIP_HOLD_END) * 7, (1 - progress) * 7);
+      ctx.strokeStyle = "#e9d6ff";
+      ctx.setLineDash([3, 4]);
+      const [fromX, fromY] = project(track.intended);
+      const [toX, toY] = project(track.to);
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+    }
+    const landingAlpha = reduced ? .92 : Math.min(1, (progress - .86) / .05, (1.12 - progress) / .2);
+    ring(track.to, .62, "#ffebc8", false, landingAlpha);
+    ctx.restore();
+  }
+  // Captured counters occupy two rows on the rear-left table. Four resting
+  // places per capturer allow four-high stacks, leaving the front-left shared
+  // wager clear even when a full side has been captured.
+  function layoutCapturedPieces(pieces,previous=[]) {
+    const old=new Map(previous.map(p=>[p.id,p])),used={red:new Set(),black:new Set()},slots=new Map();
+    const captured=pieces.filter(p=>p.side==="red"||p.side==="black");
+    for(const p of captured){const before=old.get(p.id);if(before?.side===p.side&&Number.isInteger(before.slot)&&before.slot>=0&&!used[p.side].has(before.slot)){slots.set(p.id,before.slot);used[p.side].add(before.slot);}}
+    return captured.map(p=>{
+      let slot=slots.get(p.id);if(slot===undefined){slot=0;while(used[p.side].has(slot))slot++;used[p.side].add(slot);}
+      const column=slot%4,stack=Math.floor(slot/4),far=p.side==="red";
+      return{...p,capturedBy:far?"black":"red",slot,x:-2.12-column*1.07,y:far?-3.4:-1.9,baseHeight:-BOARD_THICKNESS+stack*COUNTER_HEIGHT,rotation:(far?Math.PI:0)+[.08,-.12,.17,-.06][slot%4]};
+    });
+  }
+  function createRenderer(options) {
+    const doc=options.document,win=doc.defaultView,board=createBoardGeometry(),counter=createCounterGeometry();
+    let backend;try{backend=webglBackend(doc);}catch(_error){backend=null;}backend=backend||softwareBackend();
+    let images={},current=null,disposed=false,boardMap=null,themeKey="";const faces=new Map();
+    let stockingsWeave = null;
+    const boardShadow=shadowTexture(doc,"board"),pieceShadow=shadowTexture(doc,"contact"),castShadow=shadowTexture(doc,"cast"),boardPlane=plane(9.8,10.8,-.246),piecePlane=plane(1.05,1.05,.004);
+    const ready=Promise.all(Object.keys(ASSETS).map(key=>new Promise(resolve=>{const image=new win.Image();image.onload=()=>{if(!disposed)images[key]=image;resolve();};image.onerror=()=>resolve();image.src=ASSETS[key];})));
+    function update(pieces,theme,motion={tracks:[],ghosts:[]},capturedPieces=[]){
+      if(disposed)return;const nextThemeKey=JSON.stringify([theme.skin,theme.line,theme.river,theme.border]);if(nextThemeKey!==themeKey){boardMap=boardTexture(doc,theme,images.wood);themeKey=nextThemeKey;}const texture=boardMap,objects=[];const drawPieces=[...(motion.ghosts||[]),...pieces],activeFaces=new Set();
+      const put=(mesh,offset,color,texture,shadow=false,unlit=false)=>{const object={mesh,offset,color,texture,shadow,unlit,layer:mesh===boardPlane?0:[board.base,board.edge,board.top].includes(mesh)?1:mesh===piecePlane?2:3};objects.push(object);return object;};
+      put(boardPlane,[0,0,0],[1,1,1,1],boardShadow,true,true);put(board.base,[0,0,0],[.12,.065,.10,1]);put(board.edge,[0,0,0],theme.skin==="classic"?[.40,.24,.16,1]:[.38,.245,.205,1]);put(board.top,[0,0,0],[1,1,1,1],texture);
+      const physicalPieces=[...drawPieces.map(p=>({...p,tabletop:false})),...capturedPieces.map(p=>({...p,tabletop:true}))];
+      const delayedCaptures = new Set(motion.tracks.filter(track => track.afterSlip).map(track => track.id));
+      const tag = (start, p) => {
+        for (const object of objects.slice(start)) {
+          if (!p.tabletop) {
+            object.pieceId = p.id;
+            object.origin = object.offset.slice();
+            object.logical = { x: p.x, y: p.y };
+          } else if (delayedCaptures.has(p.id)) {
+            object.capturedId = p.id;
+          }
+          object.originalColor = object.color.slice();
+        }
+      };
+      for(const p of physicalPieces){const start=objects.length,base=p.tabletop?p.baseHeight:0,table=p.tabletop?-BOARD_THICKNESS:0,height=base-table+COUNTER_HEIGHT;put(piecePlane,[p.x-4+height*.6,table,p.y-4.5+height*.7],[1,1,1,.60],castShadow,true,true);put(piecePlane,[p.x-4,base,p.y-4.5],[1,1,1,.82],pieceShadow,true,true);tag(start,p);}
+      for (const p of physicalPieces) {
+        const groupStart = objects.length;
+        const appearance=counterAppearance(p,theme),{stockings,label,ink}=appearance;
+        const key = JSON.stringify([label, ink, p.font, p.rotation || 0, stockings]);
+        activeFaces.add(key);
+        if (stockings && !stockingsWeave) stockingsWeave = stockingsWeaveTexture(doc);
+        if (!faces.has(key)) {
+          faces.set(key, Array.from({ length: stockings ? STOCKINGS_FRAMES : 1 }, (_, stockingsPhase) =>
+            faceTexture(doc, { ...p, label, ink, stockings, stockingsPhase }, images.counter, stockingsWeave)));
+        }
+        const faceFrames=faces.get(key);
+        const offset = [p.x - 4, p.tabletop ? p.baseHeight : 0, p.y - 4.5];
+        put(counter.base, offset, appearance.base);
+        put(counter.edge, offset, appearance.edge);
+        const top=put(counter.top, offset, appearance.top, faceFrames[0]);
+        if (stockings) {
+          top.stockingsTextures = faceFrames;
+          top.stockingsOffset = Array.from(String(p.id)).reduce((offset, character) =>
+            (offset * 31 + character.charCodeAt(0)) % STOCKINGS_CYCLE_STEPS, 0);
+        }
+        tag(groupStart, p);
+      }
+      for(const key of faces.keys())if(!activeFaces.has(key))faces.delete(key);
+      const activeTextures=new Set();for(const object of objects){if(object.texture)activeTextures.add(object.texture);for(const texture of object.stockingsTextures||[])activeTextures.add(texture);}backend.prune(activeTextures);current={objects,pieces:pieces.map(p=>({id:p.id,x:p.x,y:p.y,label:p.label})),capturedPieces:capturedPieces.map(p=>({...p,label:p.label})),theme,motion,drawPieces};
+    }
+    function render(corners,destination,now=Date.now(),reduced=false){if(!current||disposed)return null;const camera=createCamera(corners),poses=new Map(),visualPieces=[];
+      for(const p of current.drawPieces){const track=current.motion.tracks.find(t=>t.id===p.id),pose=track?sampleMotion(track,reduced?Infinity:now):{x:p.x,y:p.y,lift:0,opacity:1,progress:1,kind:"idle"};poses.set(p.id,pose);if(pose.opacity>.005)visualPieces.push({id:p.id,...pose});}
+      for (const object of current.objects) {
+        if (object.stockingsTextures) {
+          const last = object.stockingsTextures.length - 1;
+          const phase = (Math.floor(now / 250) + object.stockingsOffset) % STOCKINGS_CYCLE_STEPS;
+          const frame = reduced ? Math.floor(last / 2) : Math.min(phase, STOCKINGS_CYCLE_STEPS - phase);
+          object.texture = object.stockingsTextures[frame];
+        }
+        if (object.pieceId) {
+          const pose = poses.get(object.pieceId);
+          object.offset = [object.origin[0] + pose.x - object.logical.x, object.origin[1] + (object.shadow ? 0 : pose.lift), object.origin[2] + pose.y - object.logical.y];
+          object.color[3] = object.originalColor[3] * pose.opacity * (object.shadow ? Math.max(.35, 1 - pose.lift) : 1);
+        } else if (object.capturedId) {
+          object.color[3] = object.originalColor[3] * (1 - poses.get(object.capturedId).opacity);
+        }
+      }
+      let rendered;try{rendered=backend.render(camera,current.objects,destination);}catch(error){if(error.name!=="SecurityError")throw error;rendered=false;}
+      if(!rendered){backend.destroy();backend=softwareBackend();backend.render(camera,current.objects,destination);}
+      const shift = current.motion.tracks.find(track => track.intended);
+      if (shift) drawMoveSlipCue(destination, camera, shift, now, reduced);
+      return {pieces:current.pieces.map(p=>({...p})),capturedPieces:current.capturedPieces.map(p=>({...p})),visualPieces,animating:!reduced&&current.motion.tracks.some(t=>now<t.startedAt+t.duration),stockingsInkAnimating:Boolean(current.theme.stockings)&&!reduced,camera,renderer:backend.type,objects:current.objects.length,triangles:current.objects.reduce((n,o)=>n+o.mesh.length/24,0),boardThickness:BOARD_THICKNESS,counterHeight:COUNTER_HEIGHT,counterRadius:COUNTER_RADIUS,boardEdgePixels:Math.abs(project3D(camera,[0,0,0])[1]-project3D(camera,[0,-BOARD_THICKNESS,0])[1]),counterEdgePixels:Math.abs(project3D(camera,[0,0,0])[1]-project3D(camera,[0,COUNTER_HEIGHT,0])[1])};}
+    function destroy(){if(disposed)return;disposed=true;backend.destroy();faces.clear();images={};current=null;boardMap=null;stockingsWeave=null;}
+    return Object.freeze({ready,update,render,destroy});
+  }
+  return Object.freeze({BOARD_WIDTH,BOARD_LENGTH,BOARD_THICKNESS,COUNTER_HEIGHT,COUNTER_RADIUS,createCamera,project3D,createBoardGeometry,createCounterGeometry,CLOCK_ART_HOMOGRAPHY,CLOCK_SCREEN_CORNERS,CLOCK_KEY_CORNERS,createClockRenderer,createMotionPlan,sampleMotion,layoutCapturedPieces,counterAppearance,shadeSurface,LIGHT,createRenderer});
+});

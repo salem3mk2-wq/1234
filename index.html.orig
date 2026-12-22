@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <!-- release:public-version-meta-0 --><meta name="chess-build" content="1.0.0-rc1+2026.11.26">
+  <meta name="chess-public-version" content="v0.9 Playtest">
+  <meta name="chess-release" content="true">
+  <link rel="icon" href="data:,">
+  <title>紫瑄的敗北象棋～黑絲美腳作弊的彩棋陪下員～</title>
+  <link rel="stylesheet" href="styles/game.css">
+  <link rel="stylesheet" href="styles/wager.css">
+  <link rel="stylesheet" href="styles/portrait-camera.css">
+  <link rel="stylesheet" href="styles/wager-pressure.css">
+  <link rel="stylesheet" href="styles/fetish-item-shop.css">
+  <link rel="stylesheet" href="styles/fetish-item-fx.css">
+  <link rel="stylesheet" href="styles/fetish-item-board.css">
+  <link rel="stylesheet" href="styles/defeat-declaration.css">
+  <link rel="stylesheet" href="styles/pacing-endings.css">
+  <link rel="stylesheet" href="styles/service-match.css">
+  <link rel="stylesheet" href="styles/stroke-mode.css">
+  <link rel="stylesheet" href="styles/layout-scale.css">
+</head>
+<body class="cg-preloading" aria-busy="true">
+  <div
+    class="cg-loading-screen"
+    data-testid="cg-loading-screen"
+    role="status"
+    aria-live="polite"
+    aria-label="正在準備遊戲畫面"
+  >
+    <div class="cg-loading-card">
+      <p class="cg-loading-title" data-testid="cg-loading-title">準備棋局</p>
+      <p class="cg-loading-status" data-testid="cg-loading-status">正在載入所有 CG…… 0/0</p>
+      <div
+        class="cg-loading-track"
+        data-testid="cg-loading-progress"
+        role="progressbar"
+        aria-label="CG 載入進度"
+        aria-valuemin="0"
+        aria-valuemax="0"
+        aria-valuenow="0"
+      >
+        <div class="cg-loading-bar" data-testid="cg-loading-bar"></div>
+      </div>
+    </div>
+  </div>
+  <div class="player-damage-overlay" data-testid="player-damage-overlay" aria-hidden="true">
+    <span class="player-damage-flash"></span>
+    <span class="player-damage-slash"></span>
+  </div>
+  <div class="screen-feedback-layer" data-testid="screen-feedback-layer" aria-hidden="true">
+    <span class="screen-feedback-flash"></span>
+    <span class="screen-feedback-ring"></span>
+  </div>
+  <main class="app" data-testid="app" inert aria-hidden="true">
+    <section class="host-panel" aria-label="女棋手面板" data-i18n-aria-label="panel.hostess">
+      <div class="hostess-stage" data-testid="hostess-stage">
+        <button class="hostess-portrait" data-testid="hostess" type="button" aria-label="點擊紫瑄" data-i18n-aria-label="portrait.button">
+        <div class="hostess-scene" data-testid="hostess-scene">
+          <img
+            class="hostess-layer hostess-background-layer"
+            data-testid="hostess-background-layer"
+            data-cg-src="content-assets/portrait-timer-v3/background-central.webp"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            onerror="this.hidden=true"
+          >
+          <img
+            class="hostess-layer hostess-table-layer"
+            data-testid="hostess-table-layer"
+            data-cg-src="generated-assets/table.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            onerror="this.hidden=true"
+          >
+          <img
+            class="wager-anticipation-pose wager-anticipation-chair"
+            data-testid="wager-anticipation-chair"
+            data-cg-src="generated-assets/seduce_chair_back.png"
+            width="1000" height="832" decoding="async"
+            alt="" aria-hidden="true" hidden
+          >
+          <div class="hostess-character-slot" data-testid="hostess-character-slot">
+            <div class="hostess-character-motion" data-testid="hostess-character-motion">
+              <img
+                class="hostess-layer hostess-art hostess-character-layer"
+                data-testid="hostess-image"
+                data-cg-src="generated-assets/idle.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt="紫髮成年女棋手"
+                data-i18n-alt="portrait.image.alt"
+              >
+              <img class="hostess-layer intro-tease-layer" data-intro-cg="tease_1" data-cg-src="generated-assets/intro/tease_1.png" width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden>
+              <img class="hostess-layer intro-tease-layer" data-intro-cg="tease_2" data-cg-src="generated-assets/intro/tease_2.png" width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden>
+              <img class="hostess-layer intro-tease-layer" data-intro-cg="tease_3" data-cg-src="generated-assets/intro/tease_3.png" width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden>
+              <img class="hostess-layer intro-tease-layer" data-intro-cg="tease_4" data-cg-src="generated-assets/intro/tease_4.png" width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden>
+              <img class="hostess-layer hostess-art service-portrait-layer service-portrait-animated"
+                data-testid="service-portrait-animated" width="1000" height="832" decoding="async"
+                alt="" aria-hidden="true" hidden>
+              <img class="hostess-layer hostess-art service-portrait-layer service-portrait-still"
+                data-testid="service-portrait-still" width="1000" height="832" decoding="async"
+                alt="" aria-hidden="true" hidden>
+              <span class="service-thought losing-pressure-sigil" data-testid="service-thought" aria-live="polite" hidden></span>
+              <img
+                class="hostess-layer hostess-art hostess-thinking-layer"
+                data-testid="hostess-thinking-image"
+                data-cg-src="generated-assets/stuck.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-losing-pressure-layer"
+                data-testid="hostess-losing-pressure-image"
+                data-cg-src="generated-assets/finger.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-fatal-blunder-layer"
+                data-testid="hostess-fatal-blunder-image"
+                data-cg-src="generated-assets/point.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-reaction-layer"
+                data-testid="hostess-reaction-image"
+                data-cg-src="generated-assets/lend.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-boob-taunt-layer"
+                data-testid="hostess-boob-lend-taunt-image"
+                data-cg-src="generated-assets/boob_lend.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-boob-taunt-layer"
+                data-testid="hostess-boob-taunt-image"
+                data-cg-src="generated-assets/boob_taunt.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-art hostess-damage-reaction-layer"
+                data-testid="hostess-damage-reaction-image"
+                data-cg-src="generated-assets/stunned.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                data-fit="neutral"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-footrub-tabletop-layer"
+                data-testid="hostess-footrub-tabletop-image"
+                data-cg-src="generated-assets/back.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-shoesniff-tabletop-base-layer"
+                data-testid="hostess-shoesniff-tabletop-base-image"
+                data-cg-src="generated-assets/back_reach.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+              <img
+                class="hostess-layer hostess-ai-move-body-layer"
+                data-testid="hostess-ai-move-body-image"
+                data-cg-src="generated-assets/move_body.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                alt=""
+                aria-hidden="true"
+                hidden
+              >
+            </div>
+          </div>
+          <img
+            class="hostess-layer hostess-board-layer"
+            data-testid="hostess-board-layer"
+            data-cg-src="generated-assets/chessboard.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            onerror="this.hidden=true"
+          >
+          <img
+            class="hostess-layer hostess-shoesniff-tabletop-shoe-layer"
+            data-testid="hostess-shoesniff-tabletop-shoe-image"
+                data-cg-src="generated-assets/back_shoe.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            hidden
+          >
+          <span class="shoesniff-tabletop-steam" data-testid="shoesniff-tabletop-steam" aria-hidden="true" hidden>
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+          </span>
+          <img
+            class="hostess-layer hostess-fatal-blunder-foreground-layer hostess-fatal-blunder-point-finger-layer"
+            data-testid="hostess-fatal-blunder-point-finger-image"
+                data-cg-src="generated-assets/point_finger.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            hidden
+          >
+          <img
+            class="hostess-layer hostess-stroke-tabletop-layer hostess-stroke-animation"
+            data-testid="hostess-stroke-tabletop-image"
+            data-cg-src="content-assets/stroke-v1/stroke.webp"
+            width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden
+          >
+          <img
+            class="hostess-layer hostess-stroke-tabletop-layer hostess-stroke-still"
+            data-testid="hostess-stroke-tabletop-still"
+            data-cg-src="content-assets/stroke-v1/stroke-still.webp"
+            width="1000" height="832" decoding="async" alt="" aria-hidden="true" hidden
+          >
+          <img
+            class="hostess-layer hostess-ai-move-hand-layer"
+            data-testid="hostess-ai-move-hand-image"
+                data-cg-src="generated-assets/move_hand.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            hidden
+          >
+          <img
+            class="hostess-layer hostess-ai-move-press-layer"
+            data-testid="hostess-ai-move-press-image"
+                data-cg-src="generated-assets/press.png"
+            width="1000"
+            height="832"
+            decoding="async"
+            alt=""
+            aria-hidden="true"
+            hidden
+          >
+          <div class="hostess-under-table-view" data-testid="hostess-under-table-view" aria-hidden="true" hidden>
+            <img
+              class="hostess-layer hostess-under-table-background-layer"
+              data-testid="hostess-under-table-background-image"
+                data-cg-src="generated-assets/under_table/background.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+            >
+            <img
+              class="hostess-layer hostess-under-table-shoe-layer"
+              data-testid="hostess-under-table-shoe-image"
+                data-cg-src="generated-assets/under_table/shoe.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+            >
+            <img
+              class="hostess-layer hostess-under-table-shoe-off-layer"
+              data-testid="hostess-under-table-shoe-off-image"
+                data-cg-src="generated-assets/under_table/shoe_off.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+              hidden
+            >
+            <img
+              class="hostess-layer hostess-under-table-feet-off-layer"
+              data-testid="hostess-under-table-feet-off-image"
+                data-cg-src="generated-assets/under_table/feet_off.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+              hidden
+            >
+            <img
+              class="hostess-layer hostess-under-table-feet-up-layer"
+              data-testid="hostess-under-table-feet-up-image"
+                data-cg-src="generated-assets/under_table/feet_up.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+              hidden
+            >
+            <span class="under-table-steam-particles" data-testid="under-table-steam-particles" aria-hidden="true" hidden>
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+            </span>
+            <span class="under-table-shoe-hotspot" data-testid="under-table-shoe-hotspot" aria-hidden="true" hidden>
+              <span class="under-table-shoe-focus" aria-hidden="true"></span>
+              <span class="under-table-shoe-particles" data-testid="under-table-shoe-particles" aria-hidden="true">
+                <span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span>
+              </span>
+            </span>
+            <div class="hostess-footrub-parallel" data-testid="hostess-footrub-parallel" aria-hidden="true" hidden>
+              <div class="hostess-footrub-art-stage" data-testid="hostess-footrub-art-stage" aria-hidden="true">
+                <img
+                  class="hostess-footrub-image"
+                  data-testid="hostess-footrub-image"
+                  data-cg-src="generated-assets/under_table/rub.png"
+                  width="1000"
+                  height="832"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <img
+                  class="hostess-footrub-feet-image"
+                  data-testid="hostess-footrub-feet-image"
+                  data-cg-src="generated-assets/under_table/rub_feet.png"
+                  width="1000"
+                  height="832"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <img
+                  class="hostess-footjob-body-image"
+                  data-testid="hostess-footjob-body-image"
+                  data-cg-src="generated-assets/under_table/footjob_body.png"
+                  width="1000"
+                  height="832"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <img
+                  class="hostess-footjob-leg-left-image"
+                  data-testid="hostess-footjob-leg-left-image"
+                  data-cg-src="generated-assets/under_table/footjob_leg_left.png"
+                  width="1000"
+                  height="1150"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <img
+                  class="hostess-footjob-leg-right-image"
+                  data-testid="hostess-footjob-leg-right-image"
+                  data-cg-src="generated-assets/under_table/footjob_leg_right.png"
+                  width="1000"
+                  height="1150"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <img
+                  class="hostess-footjob-penis-image"
+                  data-testid="hostess-footjob-penis-image"
+                  data-cg-src="generated-assets/under_table/penis.png"
+                  width="1000"
+                  height="832"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  hidden
+                >
+                <span class="footjob-steam-particles" data-testid="footjob-steam-particles" aria-hidden="true" hidden>
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                </span>
+              </div>
+              <div class="footrub-parallel-particles" data-testid="footrub-parallel-particles" aria-hidden="true">
+                <span>♥</span><span>✦</span><span>♥</span><span>✦</span>
+                <span>♥</span><span>✦</span><span>♥</span><span>✦</span>
+              </div>
+            </div>
+          </div>
+          <img class="intro-establish-layer" data-intro-cg="establish_door" data-cg-src="generated-assets/intro/establish_door.png" width="1086" height="1448" decoding="async" alt="" aria-hidden="true" hidden>
+          <img class="intro-establish-layer" data-intro-cg="establish_inside" data-cg-src="generated-assets/intro/establish_inside.png" width="1024" height="1536" decoding="async" alt="" aria-hidden="true" hidden>
+          <div class="intro-knee-scene" aria-hidden="true">
+            <img class="intro-knee-layer" data-intro-cg="knee_shoe" data-cg-src="generated-assets/intro/knee_shoe.png" width="1000" height="832" decoding="async" alt="" hidden>
+            <img class="intro-knee-layer" data-intro-cg="knee_shin" data-cg-src="generated-assets/intro/knee_shin.png" width="1000" height="832" decoding="async" alt="" hidden>
+            <img class="intro-knee-layer" data-intro-cg="knee_lap" data-cg-src="generated-assets/intro/knee_lap.png" width="1000" height="832" decoding="async" alt="" hidden>
+            <img class="intro-knee-layer" data-intro-cg="knee_legs" data-cg-src="generated-assets/intro/knee_legs.png" width="1000" height="832" decoding="async" alt="" hidden>
+          </div>
+          <img class="board-cum-stain" data-testid="board-cum-stain" data-cg-src="generated-assets/under_table/board_cum_stain.png" width="1734" height="1926" decoding="async" alt="" aria-hidden="true" hidden>
+          <img class="board-cum-stain board-cum-stain-shot" data-testid="board-cum-stain-shot" data-cg-src="generated-assets/under_table/board_cum_stain_shot.webp" width="1734" height="1926" decoding="async" alt="" aria-hidden="true" hidden>
+          <img class="board-cum-stain board-cum-stain-shot" data-testid="board-cum-stain-shot-service" data-cg-src="generated-assets/under_table/board_cum_stain_shot_service.webp" width="1734" height="1926" decoding="async" alt="" aria-hidden="true" hidden>
+          <div class="footjob-cum-cutin" data-testid="footjob-cum-cutin" aria-hidden="true" hidden>
+            <img class="footjob-cum-cutin-image" data-testid="footjob-cum-cutin-image" data-cg-src="generated-assets/under_table/footjob_cum.webp" width="1000" height="832" decoding="async" alt="">
+          </div>
+          <div class="advantage-reversal-scene" data-testid="advantage-reversal-scene" data-phase="idle" aria-hidden="true" hidden>
+            <div class="advantage-reversal-tabletop" data-testid="advantage-reversal-tabletop" aria-hidden="true">
+              <img class="advantage-reversal-layer advantage-reversal-table-background" data-testid="advantage-reversal-table-background" data-cg-src="generated-assets/background.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-table-surface" data-testid="advantage-reversal-table-surface" data-cg-src="generated-assets/table.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-move-body" data-testid="advantage-reversal-move-body" data-cg-src="generated-assets/move_body.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-board" data-testid="advantage-reversal-board" data-cg-src="generated-assets/chessboard.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-move-hand" data-testid="advantage-reversal-move-hand" data-cg-src="generated-assets/move_hand.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-chess-big" data-testid="advantage-reversal-chess-big" data-cg-src="generated-assets/under_table/chess_big.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-taunt" data-testid="advantage-reversal-taunt" data-cg-src="generated-assets/taunt.png" width="1000" height="832" decoding="async" alt="">
+            </div>
+            <div class="advantage-reversal-floor" data-testid="advantage-reversal-floor" aria-hidden="true">
+              <img class="advantage-reversal-layer advantage-reversal-floor-background" data-testid="advantage-reversal-floor-background" data-cg-src="generated-assets/under_table/background.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-floor-shoes" data-testid="advantage-reversal-floor-shoes" data-cg-src="generated-assets/under_table/shoe_off.png" width="1000" height="832" decoding="async" alt="">
+              <img class="advantage-reversal-layer advantage-reversal-feet-up" data-testid="advantage-reversal-feet-up" data-cg-src="generated-assets/under_table/feet_up.png" width="1000" height="832" decoding="async" alt="">
+              <div class="advantage-reversal-chess-floor-artwork" data-testid="advantage-reversal-chess-floor-artwork">
+                <img class="advantage-reversal-layer advantage-reversal-chess-floor" data-testid="advantage-reversal-chess-floor" data-cg-src="generated-assets/under_table/chess_floor.png" width="1000" height="832" decoding="async" alt="">
+                <svg class="advantage-reversal-chess-hotspot-layer" data-testid="advantage-reversal-chess-hotspot-layer" viewBox="0 0 1000 832" preserveAspectRatio="xMidYMin meet" focusable="false" aria-hidden="true">
+                  <circle class="advantage-reversal-chess-hotspot" data-testid="advantage-reversal-chess-hotspot" cx="515" cy="714" r="64" role="button" aria-label="撿起掉落的棋子" tabindex="-1"></circle>
+                </svg>
+              </div>
+              <img class="advantage-reversal-layer advantage-reversal-feet-close" data-testid="advantage-reversal-feet-close" data-cg-src="generated-assets/under_table/feet_close.png" width="1000" height="832" decoding="async" alt="">
+              <span class="advantage-reversal-steam" data-testid="advantage-reversal-steam" aria-hidden="true">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+              </span>
+            </div>
+            <div class="advantage-reversal-sniff" data-testid="advantage-reversal-sniff" aria-hidden="true">
+              <div class="advantage-reversal-sniff-clouds-track" data-testid="advantage-reversal-sniff-clouds-track">
+                <div class="advantage-reversal-sniff-clouds-canvas">
+                  <img class="advantage-reversal-sniff-cloud advantage-reversal-sniff-cloud-a" data-testid="advantage-reversal-sniff-cloud-a" data-cg-src="generated-assets/under_table/sniff_side/clouds_a.png" width="1024" height="1024" decoding="async" alt="">
+                  <img class="advantage-reversal-sniff-cloud advantage-reversal-sniff-cloud-b" data-testid="advantage-reversal-sniff-cloud-b" data-cg-src="generated-assets/under_table/sniff_side/clouds_b.png" width="1024" height="1024" decoding="async" alt="">
+                </div>
+              </div>
+              <span class="advantage-reversal-sniff-clouds-vignette" aria-hidden="true"></span>
+              <div class="advantage-reversal-sniff-feet-closeup-wrap" data-testid="advantage-reversal-sniff-feet-closeup-wrap">
+                <img class="advantage-reversal-sniff-feet-closeup" data-testid="advantage-reversal-sniff-feet-closeup" data-cg-src="generated-assets/under_table/sniff_side/feet_closeup.png" width="1091" height="832" decoding="async" alt="">
+              </div>
+              <div class="advantage-reversal-sniff-side-track" data-testid="advantage-reversal-sniff-side-track">
+                <div class="advantage-reversal-sniff-side" data-testid="advantage-reversal-sniff-side">
+                  <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-clock" data-testid="advantage-reversal-sniff-side-clock" data-cg-src="generated-assets/under_table/sniff_side/clock.png" width="1091" height="832" decoding="async" alt="">
+                  <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-table-pieces" data-testid="advantage-reversal-sniff-side-table-pieces" data-cg-src="generated-assets/under_table/sniff_side/table_pieces.png" width="1091" height="832" decoding="async" alt="">
+                  <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-leg-a" data-testid="advantage-reversal-sniff-side-leg-a" data-cg-src="generated-assets/under_table/sniff_side/leg_a.png" width="1091" height="832" decoding="async" alt="">
+                  <div class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-boy-wrap">
+                    <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-boy" data-testid="advantage-reversal-sniff-side-boy" data-cg-src="generated-assets/under_table/sniff_side/boy.png" width="1091" height="832" decoding="async" alt="">
+                  </div>
+                  <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-her" data-testid="advantage-reversal-sniff-side-her" data-cg-src="generated-assets/under_table/sniff_side/her.png" width="1091" height="832" decoding="async" alt="">
+                  <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-leg-b" data-testid="advantage-reversal-sniff-side-leg-b" data-cg-src="generated-assets/under_table/sniff_side/leg_b.png" width="1091" height="832" decoding="async" alt="">
+                  <div class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-piece-wrap">
+                    <img class="advantage-reversal-sniff-side-layer advantage-reversal-sniff-side-piece" data-testid="advantage-reversal-sniff-side-piece" data-cg-src="generated-assets/under_table/sniff_side/piece.png" width="1091" height="832" decoding="async" alt="">
+                  </div>
+                  <span class="advantage-reversal-sniff-side-mist" data-testid="advantage-reversal-sniff-side-mist" aria-hidden="true">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                    <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  </span>
+                </div>
+              </div>
+              <div class="advantage-reversal-sniff-callouts" data-testid="advantage-reversal-sniff-callouts" aria-hidden="true">
+                <div class="portrait-callout left advantage-reversal-sniff-callout c-h1" data-testid="advantage-reversal-sniff-callout-h1">聞清楚一點。</div>
+                <div class="portrait-callout right advantage-reversal-sniff-callout c-b1" data-testid="advantage-reversal-sniff-callout-b1">唔……好、好悶……</div>
+                <div class="portrait-callout right advantage-reversal-sniff-callout c-b2" data-testid="advantage-reversal-sniff-callout-b2">腳底……好熱……</div>
+                <div class="portrait-callout left advantage-reversal-sniff-callout c-h2" data-testid="advantage-reversal-sniff-callout-h2">棋子撿到了嗎？</div>
+                <div class="portrait-callout left advantage-reversal-sniff-callout c-h3" data-testid="advantage-reversal-sniff-callout-h3">臉這麼燙，喜歡？</div>
+                <div class="portrait-callout right advantage-reversal-sniff-callout c-b3" data-testid="advantage-reversal-sniff-callout-b3">這味道……停不下來……</div>
+                <div class="portrait-callout right advantage-reversal-sniff-callout c-b4" data-testid="advantage-reversal-sniff-callout-b4">吸、吸不到氣……</div>
+                <div class="portrait-callout left advantage-reversal-sniff-callout c-h4" data-testid="advantage-reversal-sniff-callout-h4">乖，再吸一口。</div>
+              </div>
+              <div class="advantage-reversal-sniff-layered" data-testid="advantage-reversal-sniff-layered">
+                <img class="advantage-reversal-sniff-feet" data-testid="advantage-reversal-sniff-feet" data-cg-src="generated-assets/under_table/sniff_feet.png" width="1091" height="832" decoding="async" alt="">
+                <img class="advantage-reversal-sniff-boy" data-testid="advantage-reversal-sniff-boy" data-cg-src="generated-assets/under_table/sniff_boy.png" width="1091" height="832" decoding="async" alt="">
+                <span class="advantage-reversal-sniff-steam" data-testid="advantage-reversal-sniff-steam" aria-hidden="true">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                  <img data-cg-src="generated-assets/steam.png" width="1000" height="832" decoding="async" alt="">
+                </span>
+              </div>
+              <span class="advantage-reversal-sniff-pulse" aria-hidden="true"></span>
+            </div>
+            <span class="advantage-reversal-hint" data-testid="advantage-reversal-hint" aria-live="polite"></span>
+          </div>
+          <span class="under-table-peek-hint" data-testid="under-table-peek-hint" aria-live="polite"></span>
+          <div class="hostess-boob-reaction-scene" data-testid="hostess-boob-reaction-scene" aria-hidden="true" hidden>
+            <img
+              class="hostess-layer hostess-boob-background-layer"
+              data-testid="hostess-boob-background-image"
+              data-cg-src="generated-assets/boob/background.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+            >
+            <div class="hostess-boob-character-slot" data-testid="hostess-boob-character-slot">
+              <img
+                class="hostess-layer hostess-boob-character-layer"
+                data-testid="hostess-boob-character-image"
+                data-cg-src="generated-assets/boob/character.png"
+                width="1000"
+                height="832"
+                decoding="async"
+                alt=""
+                aria-hidden="true"
+              >
+            </div>
+            <img
+              class="hostess-layer hostess-boob-board-layer"
+              data-testid="hostess-boob-board-image"
+              data-cg-src="generated-assets/boob/chessboard.png"
+              width="1000"
+              height="832"
+              decoding="async"
+              alt=""
+              aria-hidden="true"
+            >
+          </div>
+        </div>
+        <span class="portrait-negative-tint" data-testid="portrait-negative-tint" aria-hidden="true"></span>
+        <div class="portrait-callout left" data-testid="portrait-callout"></div>
+        <div class="portrait-callout right" data-testid="portrait-callout-right"></div>
+        <div class="portrait-effect-badges" data-testid="portrait-effect-badges" aria-live="polite"></div>
+        <div class="portrait-losing-pressure-bubbles" data-testid="portrait-losing-pressure-bubbles" aria-hidden="true"></div>
+        <div class="damage-overlay" data-testid="damage-overlay" aria-hidden="true">
+          <span class="damage-ring"></span>
+          <span class="damage-slash"></span>
+          <span class="damage-spark spark-a">!</span>
+          <span class="damage-spark spark-b">♥</span>
+          <span class="damage-spark spark-c">✦</span>
+        </div>
+        </button>
+        <div class="heart-burst" data-testid="heart-particles" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div>
+      </div>
+
+      <div class="content-event-overlay" data-testid="content-event-overlay" role="dialog" aria-modal="false" aria-labelledby="content-event-speaker" aria-describedby="content-event-dialogue" hidden>
+        <div class="content-event-frame" data-testid="content-event-frame">
+          <img class="content-event-image" data-testid="content-event-image" alt="" hidden>
+          <div class="content-event-vignette" aria-hidden="true"></div>
+          <div class="content-event-heartbeat" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="content-event-scent" aria-hidden="true"><span>⌁</span><span>⌁</span><span>⌁</span><span>⌁</span></div>
+          <div class="content-event-copy">
+            <div class="content-event-meta">
+              <strong id="content-event-speaker" data-testid="content-event-speaker"></strong>
+              <span data-testid="content-event-progress"></span>
+            </div>
+            <p id="content-event-dialogue" data-testid="content-event-dialogue" aria-live="polite"></p>
+            <div class="content-event-choices" data-testid="content-event-choices"></div>
+            <div class="content-event-actions">
+              <button type="button" data-testid="content-event-next" data-i18n="event.continue">繼續</button>
+              <button type="button" data-testid="content-event-skip" data-i18n="event.skip">略過事件</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="choice-overlay" data-testid="choice-overlay" aria-live="polite"></div>
+
+      <div class="dialogue-box retired-dialogue-box" data-testid="dialogue" aria-live="polite" aria-hidden="true"></div>
+
+      <!-- release:qa-panel-0 -->
+    </section>
+
+    <section class="board-panel" data-testid="board-panel" aria-label="象棋棋盤" data-i18n-aria-label="panel.board">
+      <div class="board-header board-header-condensed">
+        <div class="board-state-stack">
+          <div class="clock-strip" data-testid="clock-strip" aria-label="棋鐘" data-i18n-aria-label="clock.group">
+            <button class="clock-box player" data-testid="clock-red" type="button" aria-label="長按投降" title="長按投降">
+              <span class="clock-reserve" aria-hidden="true"><span class="clock-reserve-fill"><span class="clock-reserve-sheen"></span></span></span>
+              <span class="clock-label" data-i18n="clock.player">你</span>
+              <strong class="clock-time" data-testid="clock-red-time">3:00</strong>
+            </button>
+            <div class="clock-box ai" data-testid="clock-black">
+              <span class="clock-reserve" aria-hidden="true"><span class="clock-reserve-fill"><span class="clock-reserve-sheen"></span></span></span>
+              <span class="clock-label" data-i18n="clock.ai">她</span>
+              <strong class="clock-time" data-testid="clock-black-time">3:00</strong>
+            </div>
+            <span class="time-cheat-marker" data-testid="time-cheat-marker" data-feature-controls="aiTimeCheat" data-i18n="timeCheat.ready" hidden>時間作弊待命</span>
+          </div>
+        </div>
+      </div>
+      <div class="board-shell">
+        <div class="captured-tray left" data-testid="dead-red-tray" data-i18n-aria-label="captured.red.aria" aria-label="紅方陣亡棋"></div>
+        <div class="board" data-testid="board" aria-label="棋盤" data-i18n-aria-label="board.label"></div>
+        <div class="captured-tray right" data-testid="dead-black-tray" data-i18n-aria-label="captured.black.aria" aria-label="黑方陣亡棋"></div>
+      </div>
+    </section>
+  </main>
+
+  <img hidden alt="" data-cg-src="content-assets/title-v1/grid.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/col-zixuan.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/de.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/col-baibei.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/col-xiangqi.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/piece.png">
+  <img hidden alt="" data-cg-src="content-assets/title-v1/subtitle.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-note-zh.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-signature-zh.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-tomorrow-zh.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-note-en.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-signature-en.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-tomorrow-en.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/hand-underline.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/strip-1.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/strip-2.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/strip-3.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/strip-4.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/ride-cum-after.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/ride-cum-climax-her.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/ride-cum-climax-body.png">
+  <img hidden alt="" data-cg-src="content-assets/true-end-v1/ride-background.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/receipt-tear-top.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/receipt-tear-bottom.png">
+  <img hidden alt="" data-cg-src="content-assets/ending-v1/receipt-logo.png">
+  <img hidden alt="" data-cg-src="content-assets/wager-bankruptcy-lingerie-v1/standing.webp">
+  <img hidden alt="" data-cg-src="content-assets/wager-bankruptcy-lingerie-v1/back-fingers.webp">
+  <img hidden alt="" data-cg-src="content-assets/wager-bankruptcy-lingerie-v1/grip.webp">
+  <img hidden alt="" data-cg-src="content-assets/wager-bankruptcy-lingerie-v1/stand.png">
+  <img hidden alt="" data-cg-src="content-assets/wager-bankruptcy-lingerie-v1/step-on.webp">
+  <img hidden alt="" data-cg-src="generated-assets/declare/boy_kneel.png">
+  <img hidden alt="" data-cg-src="generated-assets/declare/boy_back.png">
+  <img hidden alt="" data-cg-src="generated-assets/fetish-item/panties_full.png">
+  <img hidden alt="" data-cg-src="content-assets/service-v1/scene-1/invite.png">
+  <img hidden alt="" data-cg-src="content-assets/service-v1/scene-2/invite.png">
+  <img hidden alt="" data-cg-src="content-assets/service-v1/scene-4/invite.png">
+  <script src="runtime/layout-scale.js"></script>
+  <script src="runtime/bubble-wrap.js"></script>
+  <script src="content/random-temptation-events.v1.js"></script>
+  <script src="content/portrait-interaction-events.v1.js"></script>
+  <script src="content/footrub-events.v1.js"></script>
+  <script src="content/footjob-events.v1.js"></script>
+  <script src="content/stroke-events.v1.js"></script>
+  <script src="content/shoesniff-events.v1.js"></script>
+  <script src="content/advantage-reversal-events.v1.js"></script>
+  <script src="content/rule-cards.v2.js"></script>
+  <script src="content/accusation-audio.v1.js"></script>
+  <script src="content/accusation-replay.v1.js"></script>
+  <script src="content/accusation-scene.v3.js"></script>
+  <script src="content/accusation-pressure.v1.js"></script>
+  <script src="runtime/onboarding.js"></script>
+  <script src="runtime/stroke-cum-sim.js"></script>
+  <script src="runtime/stroke-mode.js"></script>
+  <script src="content/bridge-prototype.v1.js"></script>
+  <script src="content/wager-copy.zh-TW.v1.js"></script>
+  <script src="content/wager-dialogue.v1.js"></script>
+  <script src="content/fetish-item-dialogue.v1.js"></script>
+  <script src="content/service-scenes.v1.js"></script>
+  <script src="content/service-copy-fingerprints.v1.js"></script>
+  <script src="content/defeat-declaration.v1.js"></script>
+  <script src="runtime/chess-rules.js"></script>
+  <script src="runtime/ai-engine.js"></script>
+  <script src="runtime/fetish-item.js"></script>
+  <script src="runtime/fetish-item-shop.js"></script>
+  <script src="runtime/fetish-item-fx.js"></script>
+  <script src="runtime/fetish-item-scene.js"></script>
+  <script src="content/intro-scene.v1.js"></script>
+  <script src="runtime/wager-progression.js"></script>
+  <script src="runtime/wager-director.js"></script>
+  <script src="runtime/wager-endgame.js"></script>
+  <script src="runtime/wager-copy.js"></script>
+  <script src="runtime/wager-dialogue-policy.js"></script>
+  <script src="runtime/defeat-declaration.js"></script>
+  <script src="runtime/service-match.js"></script>
+  <script src="runtime/service-spine-portrait.js"></script>
+  <script src="content/board-cum-shot.v1.js"></script>
+  <script src="runtime/board-cum-sim.js"></script>
+  <script src="runtime/service-invite.js"></script>
+  <script src="runtime/ride-cum-sim.js"></script>
+  <script src="runtime/pacing-endings.js"></script>
+  <script src="runtime/wager-presentation.js"></script>
+  <script src="runtime/wager-bills.js"></script>
+  <script src="runtime/wager-handoff.js"></script>
+  <script src="runtime/wager-opponent-win.js"></script>
+  <script src="runtime/wager-bankruptcy-taunt.js"></script>
+  <script src="runtime/wager-anticipation.js"></script>
+  <script src="runtime/wager-table-money.js"></script>
+  <script src="runtime/wager-pressure.js"></script>
+  <script src="runtime/portrait-camera.js"></script>
+  <script src="runtime/portrait-camera-view.js"></script>
+  <script src="runtime/portrait-board-3d.js"></script>
+  <script src="runtime/portrait-board.js"></script>
+  <script src="runtime/portrait-press.js"></script>
+  <script src="runtime/portrait-clock.js"></script>
+  <script src="runtime/game-state.js"></script>
+  <script src="runtime/storage.js"></script>
+  <script src="runtime/audio.js"></script>
+  <script src="runtime/game-lifecycle.js"></script>
+  <script src="runtime/game-clock.js"></script>
+  <script src="runtime/game-flow.js"></script>
+  <script src="runtime/game-session.js"></script>
+  <script src="runtime/game-input.js"></script>
+  <script src="runtime/game-bootstrap.js"></script>
+  <script src="runtime/ui-core.js"></script>
+  <script src="runtime/board-view.js"></script>
+  <script src="runtime/content-events.js"></script>
+  <script src="runtime/event-director.js"></script>
+  <script src="runtime/parallel-presentation.js"></script>
+  <script src="runtime/feedback-presentation.js"></script>
+  <script src="runtime/advantage-presentation.js"></script>
+  <script src="runtime/character-presentation.js"></script>
+  <script src="runtime/fatal-presentation.js"></script>
+<!-- release:qa-script-0 --><!-- release:qa-script-1 --><!-- release:qa-script-2 --><!-- release:qa-script-3 --><!-- release:qa-script-4 --><!-- release:qa-script-5 --><!-- release:qa-script-6 -->  <script src="runtime/game.js"></script>
+</body>
+</html>

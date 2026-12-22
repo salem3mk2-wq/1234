@@ -1,0 +1,2 @@
+.wager-mind-overlay { position:fixed;inset:0;width:100vw;height:100vh;z-index:15;pointer-events:none; }
+.wager-mind-overlay[hidden] { display:none!important; }
